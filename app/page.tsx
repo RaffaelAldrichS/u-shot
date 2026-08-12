@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Link2, Copy, BarChart3, Trash2, ArrowRight, Check } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { useUrlHistory } from "@/lib/hooks/useUrlHistory";
 
 interface UrlItem {
   id: number;
@@ -24,7 +25,8 @@ function formatDate(ts: number) {
 
 export default function HomePage() {
   const reduce = useReducedMotion();
-  const [urls, setUrls] = useState<UrlItem[]>([]);
+  const { history: urlHistory, addHistoryItem, removeHistoryItem } = useUrlHistory();
+  const [displayedUrls, setDisplayedUrls] = useState<UrlItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ originalUrl: "", alias: "", title: "" });
   const [submitting, setSubmitting] = useState(false);
@@ -32,18 +34,24 @@ export default function HomePage() {
   const [copied, setCopied] = useState<string | null>(null);
 
   const fetchUrls = useCallback(async () => {
+    if (urlHistory.length === 0) {
+      setDisplayedUrls([]);
+      setLoading(false);
+      return;
+    }
     try {
-      const res = await fetch("/api/urls");
+      const codes = urlHistory.map(item => item.shortCode).join(',');
+      const res = await fetch(`/api/urls?codes=${codes}`);
       const data = await res.json();
-      setUrls(Array.isArray(data) ? data.reverse() : []);
+      setDisplayedUrls(Array.isArray(data) ? data : []);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [urlHistory]);
 
   useEffect(() => {
     fetchUrls();
-  }, [fetchUrls]);
+  }, [fetchUrls, urlHistory]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -68,17 +76,17 @@ export default function HomePage() {
         setError(d.error ?? "Failed to create URL.");
         return;
       }
+      const data = await res.json();
+      addHistoryItem(form.originalUrl, data.shortCode);
       setForm({ originalUrl: "", alias: "", title: "" });
-      await fetchUrls();
     } finally {
       setSubmitting(false);
     }
   }
 
-  async function handleDelete(id: number) {
-    if (!confirm("Delete this link?")) return;
-    await fetch(`/api/urls/${id}`, { method: "DELETE" });
-    await fetchUrls();
+  function handleDelete(shortCode: string) {
+    if (!confirm("Remove this link from your history?")) return;
+    removeHistoryItem(shortCode);
   }
 
   function handleCopy(shortCode: string) {
@@ -199,7 +207,7 @@ export default function HomePage() {
               Recent Links
             </h2>
             <span className="text-xs text-zinc-400 dark:text-zinc-500 font-mono">
-              {urls.length} total
+              {displayedUrls.length} total
             </span>
           </div>
 
@@ -209,7 +217,7 @@ export default function HomePage() {
               <div className="h-14 bg-zinc-50 dark:bg-zinc-900 rounded-md w-full" />
               <div className="h-14 bg-zinc-50 dark:bg-zinc-900 rounded-md w-3/4" />
             </div>
-          ) : urls.length === 0 ? (
+          ) : displayedUrls.length === 0 ? (
             <div className="py-20 flex flex-col items-center justify-center text-center">
               <div className="w-10 h-10 bg-zinc-50 dark:bg-zinc-900 rounded-full flex items-center justify-center mb-3 border border-zinc-200 dark:border-zinc-800">
                 <Link2 className="w-4 h-4 text-zinc-400" />
@@ -219,7 +227,7 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800/60">
-              {urls.map((u, i) => (
+              {displayedUrls.map((u, i) => (
                 <motion.div
                   key={u.id}
                   initial={reduce ? undefined : { opacity: 0, y: 12 }}
@@ -280,7 +288,7 @@ export default function HomePage() {
                       <BarChart3 className="w-3.5 h-3.5" />
                     </a>
                     <button
-                      onClick={() => handleDelete(u.id)}
+                      onClick={() => handleDelete(u.shortCode)}
                       aria-label="Delete link"
                       className="p-2 text-zinc-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-md transition-colors"
                     >

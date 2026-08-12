@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { urls } from "@/db/schema";
 import { generateShortCode } from "@/lib/nanoid";
-import { eq, desc, count } from "drizzle-orm";
+import { eq, desc, count, inArray } from "drizzle-orm";
 
 const CreateUrlSchema = z.object({
   originalUrl: z.string().url().refine((val) => val.startsWith('http://') || val.startsWith('https://'), {
@@ -18,6 +18,17 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const limitParam = searchParams.get("limit");
     const pageParam = searchParams.get("page");
+    const codesParam = searchParams.get("codes");
+
+    // Handle codes query
+    if (codesParam) {
+      const codes = codesParam.split(',').filter(Boolean);
+      if (codes.length === 0) {
+        return NextResponse.json([]);
+      }
+      const result = await db.select().from(urls).where(inArray(urls.shortCode, codes));
+      return NextResponse.json(result);
+    }
 
     // If no pagination parameters are supplied, return all as array (backwards compatible)
     if (!limitParam && !pageParam) {

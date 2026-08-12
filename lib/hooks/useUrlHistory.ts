@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 
 type UrlHistoryItem = {
-  shortUrl: string;
+  shortCode: string;
   originalUrl: string;
   createdAt: number;
 };
@@ -24,10 +24,10 @@ export function useUrlHistory() {
     }
   }, []);
 
-  const addHistoryItem = (originalUrl: string, shortUrl: string) => {
+  const addHistoryItem = (originalUrl: string, shortCode: string) => {
     const newItem: UrlHistoryItem = {
       originalUrl,
-      shortUrl,
+      shortCode,
       createdAt: Date.now(),
     };
 
@@ -51,5 +51,17 @@ export function useUrlHistory() {
     }
   };
 
-  return { history, addHistoryItem, clearHistory };
+  const removeHistoryItem = (shortCode: string) => {
+    setHistory((prevHistory) => {
+      const newHistory = prevHistory.filter(item => item.shortCode !== shortCode);
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(newHistory));
+      } catch (error) {
+        console.error("Gagal memperbarui riwayat di LocalStorage", error);
+      }
+      return newHistory;
+    });
+  };
+
+  return { history, addHistoryItem, clearHistory, removeHistoryItem };
 }
