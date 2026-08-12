@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  serverExternalPackages: ["@libsql/client", "@maxmind/geoip2-node"],
 };
 
 export default nextConfig;
