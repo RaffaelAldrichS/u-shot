@@ -1,4 +1,4 @@
-# URL Shortener + Geo-Analytics
+# u-shot — URL Shortener + Geo-Analytics
 
 Aplikasi web URL Shortener dengan dashboard analitik real-time.
 
