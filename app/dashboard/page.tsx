@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { ArrowLeft, TrendingUp, Link2, BarChart3, ArrowRight } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import {
   LineChart,
   Line,
@@ -10,6 +11,10 @@ import {
   YAxis,
   Tooltip,
   ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Legend,
 } from "recharts";
 
 interface Overview {
@@ -50,13 +55,13 @@ export default function DashboardPage() {
   }, []);
 
   if (loading) return (
-    <div className="min-h-[100dvh] bg-white flex items-center justify-center">
-      <p className="font-mono text-xs text-zinc-400 animate-pulse">Loading...</p>
+    <div className="min-h-[100dvh] bg-white dark:bg-zinc-950 flex items-center justify-center">
+      <p className="font-mono text-xs text-zinc-400 dark:text-zinc-500 animate-pulse">Loading...</p>
     </div>
   );
 
   if (!data) return (
-    <div className="min-h-[100dvh] bg-white flex items-center justify-center">
+    <div className="min-h-[100dvh] bg-white dark:bg-zinc-950 flex items-center justify-center">
       <p className="font-mono text-xs text-red-500">Failed to load data</p>
     </div>
   );
@@ -65,21 +70,24 @@ export default function DashboardPage() {
   const deviceTotal = deviceEntries.reduce((s, [, v]) => s + v, 0);
 
   return (
-    <div className="min-h-[100dvh] bg-zinc-50 text-zinc-900 font-sans">
+    <div className="min-h-[100dvh] bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 font-sans">
       {/* Top nav */}
-      <nav className="bg-white border-b border-zinc-100 px-8 h-14 flex items-center justify-between max-w-[1400px] mx-auto">
+      <nav className="bg-white dark:bg-zinc-900 border-b border-zinc-100 dark:border-zinc-800 px-8 h-14 flex items-center justify-between max-w-[1400px] mx-auto">
         <div className="flex items-center gap-4">
-          <a href="/" className="flex items-center gap-2 text-xs text-zinc-500 hover:text-zinc-900 transition-colors">
+          <a href="/" className="flex items-center gap-2 text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors">
             <ArrowLeft className="w-3.5 h-3.5" />
             Back
           </a>
-          <span className="text-zinc-200">|</span>
+          <span className="text-zinc-200 dark:text-zinc-800">|</span>
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-zinc-900 rounded-sm" />
-            <span className="font-mono text-xs font-bold tracking-tight">SHORT.URL</span>
+            <div className="w-3 h-3 bg-zinc-900 dark:bg-white rounded-sm" />
+            <span className="font-mono text-xs font-bold tracking-tight">u-shot</span>
           </div>
         </div>
-        <h1 className="text-sm font-semibold">Overview</h1>
+        <div className="flex items-center gap-4">
+          <h1 className="text-sm font-semibold">Overview</h1>
+          <ThemeToggle />
+        </div>
       </nav>
 
       <div className="max-w-[1400px] mx-auto px-8 py-12">
@@ -117,7 +125,7 @@ export default function DashboardPage() {
               className="bg-white border border-zinc-200 p-6"
             >
               <h2 className="text-sm font-semibold mb-6">Clicks, last 7 days</h2>
-              <ResponsiveContainer width="100%" height={180}>
+              <ResponsiveContainer width="100%" height={180} data-testid="line-chart-overview">
                 <LineChart data={data.clicksPerDay}>
                   <XAxis
                     dataKey="date"
@@ -156,24 +164,33 @@ export default function DashboardPage() {
               {deviceEntries.length === 0 ? (
                 <p className="text-zinc-400 text-sm">No data</p>
               ) : (
-                <div className="space-y-4">
-                  {deviceEntries.map(([name, count]) => {
-                    const pct = deviceTotal > 0 ? Math.round((count / deviceTotal) * 100) : 0;
-                    return (
-                      <div key={name} className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-medium text-zinc-700 capitalize">{name}</span>
-                          <span className="font-mono text-zinc-500">{count} <span className="text-zinc-300">({pct}%)</span></span>
-                        </div>
-                        <div className="h-1.5 bg-zinc-100 w-full">
-                          <div
-                            className="h-full bg-zinc-900 transition-all duration-500"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div className="h-[180px]">
+                  <ResponsiveContainer width="100%" height="100%" data-testid="pie-chart-container">
+                    <PieChart>
+                      <Pie
+                        data={deviceEntries.map(([name, count]) => ({ name, value: count }))}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={50}
+                        outerRadius={75}
+                        paddingAngle={2}
+                        dataKey="value"
+                        stroke="none"
+                      >
+                        {deviceEntries.map((_, index) => (
+                          <Cell key={`cell-${index}`} fill={["#18181b", "#52525b", "#a1a1aa", "#d4d4d8", "#f4f4f5"][index % 5]} />
+                        ))}
+                      </Pie>
+                      <Tooltip content={<CustomTooltip />} />
+                      <Legend 
+                        verticalAlign="middle" 
+                        align="right"
+                        layout="vertical"
+                        iconType="circle"
+                        wrapperStyle={{ fontSize: '12px', fontFamily: 'monospace' }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
                 </div>
               )}
             </motion.div>

@@ -42,32 +42,41 @@ export async function GET(
   const referrer = req.headers.get("referer") ?? null;
   const now = Math.floor(Date.now() / 1000);
 
-  // Geo + device lookup (don't await redirect)
-  const [geo, device] = await Promise.all([
-    lookupGeo(ip),
-    Promise.resolve(parseUserAgent(ua)),
-  ]);
+  // Geo + device lookup and click recording runs in background (non-blocking)
+  const recordClickPromise = (async () => {
+    try {
+      const [geo, device] = await Promise.all([
+        lookupGeo(ip),
+        Promise.resolve(parseUserAgent(ua)),
+      ]);
 
-  // Record click
-  await db.insert(clicks).values({
-    urlId: url.id,
-    ip,
-    country: geo.country,
-    city: geo.city,
-    lat: geo.lat,
-    lon: geo.lon,
-    deviceType: device.deviceType,
-    browser: device.browser,
-    os: device.os,
-    referrer,
-    createdAt: now,
-  });
+      await db.insert(clicks).values({
+        urlId: url.id,
+        ip,
+        country: geo.country,
+        city: geo.city,
+        lat: geo.lat,
+        lon: geo.lon,
+        deviceType: device.deviceType,
+        browser: device.browser,
+        os: device.os,
+        referrer,
+        createdAt: now,
+      });
 
-  // Increment counter
-  await db
-    .update(urls)
-    .set({ totalClicks: sql`${urls.totalClicks} + 1` })
-    .where(eq(urls.id, url.id));
+      await db
+        .update(urls)
+        .set({ totalClicks: sql`${urls.totalClicks} + 1` })
+        .where(eq(urls.id, url.id));
+    } catch (e) {
+      console.error("[tracking error]", e);
+    }
+  })();
+
+  // Keep reference if we need to await it in tests to avoid test DB close race
+  if (process.env.NODE_ENV === "test") {
+    (globalThis as any)._lastTrackingPromise = recordClickPromise;
+  }
 
   return NextResponse.redirect(url.originalUrl, { status: 308 });
 }

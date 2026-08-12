@@ -3,7 +3,9 @@ import { db } from "@/db";
 import { urls } from "@/db/schema";
 import { eq } from "drizzle-orm";
 
-export async function DELETE(
+import { withAuth } from "@/lib/auth";
+
+export const DELETE = withAuth(async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -14,4 +16,4 @@ export async function DELETE(
   }
   await db.delete(urls).where(eq(urls.id, numId));
   return NextResponse.json({ success: true });
-}
+});

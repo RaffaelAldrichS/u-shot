@@ -16,7 +16,7 @@ export const clicks = sqliteTable("clicks", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   urlId: integer("urlId")
     .notNull()
-    .references(() => urls.id),
+    .references(() => urls.id, { onDelete: "cascade" }),
   ip: text("ip"),
   country: text("country"),
   city: text("city"),

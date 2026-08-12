@@ -1,25 +1,66 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { db } from "@/db";
 import { urls } from "@/db/schema";
 import { generateShortCode } from "@/lib/nanoid";
-import { eq } from "drizzle-orm";
+import { eq, desc, count } from "drizzle-orm";
 
-export async function GET() {
-  const allUrls = await db
-    .select()
-    .from(urls)
-    .orderBy(urls.createdAt);
-  return NextResponse.json(allUrls);
+const CreateUrlSchema = z.object({
+  originalUrl: z.string().url().refine((val) => val.startsWith('http://') || val.startsWith('https://'), {
+    message: "URL must start with http:// or https://",
+  }),
+  alias: z.string().min(3).max(20).regex(/^[a-zA-Z0-9_-]+$/).optional(),
+  title: z.string().min(1).max(100).optional(),
+});
+
+export async function GET(req: NextRequest) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const limitParam = searchParams.get("limit");
+    const pageParam = searchParams.get("page");
+
+    // If no pagination parameters are supplied, return all as array (backwards compatible)
+    if (!limitParam && !pageParam) {
+      const allUrls = await db
+        .select()
+        .from(urls)
+        .orderBy(desc(urls.createdAt));
+      return NextResponse.json(allUrls);
+    }
+
+    const limit = Math.min(Math.max(parseInt(limitParam ?? "20", 10), 1), 100);
+    const page = Math.max(parseInt(pageParam ?? "1", 10), 1);
+    const offset = (page - 1) * limit;
+
+    const [{ total }] = await db.select({ total: count() }).from(urls);
+
+    const data = await db
+      .select()
+      .from(urls)
+      .orderBy(desc(urls.createdAt))
+      .limit(limit)
+      .offset(offset);
+
+    return NextResponse.json({
+      data,
+      total,
+      limit,
+      page,
+    });
+  } catch (err) {
+    console.error("[GET /api/urls]", err);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
 }
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { originalUrl, alias, title } = body;
-
-    if (!originalUrl) {
-      return NextResponse.json({ error: "originalUrl is required" }, { status: 400 });
+    const validated = CreateUrlSchema.safeParse(body);
+    if (!validated.success) {
+      return NextResponse.json({ error: validated.error.issues }, { status: 400 });
     }
+    const { originalUrl, alias, title } = validated.data;
 
     const shortCode = alias ? alias : generateShortCode();
 

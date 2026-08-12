@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { motion } from "motion/react";
 import { ArrowLeft, Copy, ExternalLink } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import {
   LineChart,
   Line,
@@ -87,13 +88,13 @@ export default function SlugDashboardPage() {
   }
 
   if (loading) return (
-    <div className="min-h-[100dvh] bg-white flex items-center justify-center">
-      <p className="font-mono text-xs text-zinc-400 animate-pulse">Loading...</p>
+    <div className="min-h-[100dvh] bg-white dark:bg-zinc-950 flex items-center justify-center">
+      <p className="font-mono text-xs text-zinc-400 dark:text-zinc-500 animate-pulse">Loading...</p>
     </div>
   );
 
   if (notFound) return (
-    <div className="min-h-[100dvh] bg-white flex items-center justify-center">
+    <div className="min-h-[100dvh] bg-white dark:bg-zinc-950 flex items-center justify-center">
       <p className="font-mono text-xs text-red-500">Link not found</p>
     </div>
   );
@@ -104,21 +105,24 @@ export default function SlugDashboardPage() {
   const maxCountry = data.countryBreakdown[0]?.count ?? 1;
 
   return (
-    <div className="min-h-[100dvh] bg-zinc-50 text-zinc-900 font-sans">
+    <div className="min-h-[100dvh] bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 font-sans">
       {/* Nav */}
-      <nav className="bg-white border-b border-zinc-100 px-8 h-14 flex items-center justify-between max-w-[1400px] mx-auto">
+      <nav className="bg-white dark:bg-zinc-900 border-b border-zinc-100 dark:border-zinc-800 px-8 h-14 flex items-center justify-between max-w-[1400px] mx-auto">
         <div className="flex items-center gap-4">
-          <a href="/dashboard" className="flex items-center gap-2 text-xs text-zinc-500 hover:text-zinc-900 transition-colors">
+          <a href="/dashboard" className="flex items-center gap-2 text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors">
             <ArrowLeft className="w-3.5 h-3.5" />
             Overview
           </a>
-          <span className="text-zinc-200">|</span>
+          <span className="text-zinc-200 dark:text-zinc-800">|</span>
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-zinc-900 rounded-sm" />
-            <span className="font-mono text-xs font-bold tracking-tight">SHORT.URL</span>
+            <div className="w-3 h-3 bg-zinc-900 dark:bg-white rounded-sm" />
+            <span className="font-mono text-xs font-bold tracking-tight">u-shot</span>
           </div>
         </div>
-        <span className="font-mono text-sm font-semibold">/{url.shortCode}</span>
+        <div className="flex items-center gap-4">
+          <span className="font-mono text-sm font-semibold">/{url.shortCode}</span>
+          <ThemeToggle />
+        </div>
       </nav>
 
       <div className="max-w-[1400px] mx-auto px-8 py-12">
@@ -184,10 +188,10 @@ export default function SlugDashboardPage() {
             className="bg-white border border-zinc-200 p-6"
           >
             <h2 className="text-sm font-semibold mb-6">Clicks, last 30 days</h2>
-            <ResponsiveContainer width="100%" height={180}>
-              <LineChart data={data.clicksPerDay}>
-                <XAxis
-                  dataKey="date"
+                <ResponsiveContainer width="100%" height={180} data-testid="line-chart-slug">
+                  <LineChart data={data.clicksPerDay}>
+                    <XAxis
+                      dataKey="date"
                   tick={{ fontSize: 10, fontFamily: "monospace", fill: "#a1a1aa" }}
                   axisLine={false}
                   tickLine={false}
@@ -220,28 +224,29 @@ export default function SlugDashboardPage() {
             transition={{ duration: 0.4, delay: 0.15 }}
             className="bg-white border border-zinc-200 p-6"
           >
-            <h2 className="text-sm font-semibold mb-6">Top countries</h2>
+            <h2 className="text-sm font-semibold mb-6">Top 10 countries</h2>
             {data.countryBreakdown.length === 0 ? (
               <p className="text-zinc-400 text-sm">No geographic data</p>
             ) : (
-              <div className="space-y-3">
-                {data.countryBreakdown.slice(0, 6).map(({ country, count }) => {
-                  const pct = Math.round((count / maxCountry) * 100);
-                  return (
-                    <div key={country} className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-zinc-700">{country || "Unknown"}</span>
-                        <span className="font-mono text-zinc-500">{count}</span>
-                      </div>
-                      <div className="h-1.5 bg-zinc-100 w-full">
-                        <div
-                          className="h-full bg-zinc-900 transition-all duration-500"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
+              <div className="h-[180px]" data-testid="bar-chart-container">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={data.countryBreakdown.slice(0, 10)} layout="vertical" margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
+                    <XAxis type="number" hide />
+                    <YAxis 
+                      dataKey="country" 
+                      type="category" 
+                      axisLine={false} 
+                      tickLine={false}
+                      tick={{ fontSize: 11, fontFamily: "monospace", fill: "#3f3f46" }}
+                    />
+                    <Tooltip content={<CustomTooltip />} cursor={{ fill: "#f4f4f5" }} />
+                    <Bar dataKey="count" fill="#18181b" radius={[0, 4, 4, 0]}>
+                      {data.countryBreakdown.slice(0, 10).map((_, index) => (
+                        <Cell key={`cell-${index}`} fill={["#18181b", "#3f3f46", "#52525b", "#71717a", "#a1a1aa"][index % 5]} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
             )}
           </motion.div>

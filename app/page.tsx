@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Link2, Copy, BarChart3, Trash2, ArrowRight, Check } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 interface UrlItem {
   id: number;
@@ -88,11 +89,18 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 font-sans selection:bg-zinc-100 dark:selection:bg-zinc-800 flex flex-col md:flex-row">
+    <div className="min-h-[100dvh] bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 font-sans selection:bg-zinc-100 dark:selection:bg-zinc-800 grid grid-cols-1 md:grid-cols-[40%_1fr]">
       {/* LEFT COLUMN: Hero & Form */}
-      <main className="w-full md:w-[45%] lg:w-[40%] flex flex-col bg-zinc-50 dark:bg-zinc-900 border-r border-zinc-200 dark:border-zinc-800 z-10 md:sticky md:top-0 md:h-[100dvh] overflow-y-auto">
+      <main className="w-full flex flex-col bg-zinc-50 dark:bg-zinc-900 border-r border-zinc-200 dark:border-zinc-800 z-10 md:sticky md:top-0 md:h-[100dvh] overflow-y-auto">
         <div className="p-6 md:p-10 lg:p-12 flex flex-col min-h-full">
           <header className="mb-10">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-2">
+                <div className="w-3.5 h-3.5 bg-zinc-900 dark:bg-white rounded-sm" />
+                <span className="font-mono text-xs font-bold tracking-tight text-zinc-900 dark:text-white">u-shot</span>
+              </div>
+              <ThemeToggle />
+            </div>
             <h1 className="text-3xl md:text-4xl tracking-tight leading-none mb-4 font-bold text-zinc-950 dark:text-white">
               Precise link<br />shortening.
             </h1>
@@ -147,9 +155,9 @@ export default function HomePage() {
               <AnimatePresence>
                 {error && (
                   <motion.p
-                    initial={reduce ? false : { opacity: 0, y: -4 }}
+                    initial={reduce ? undefined : { opacity: 0, y: -4 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={reduce ? false : { opacity: 0, y: -4 }}
+                    exit={reduce ? undefined : { opacity: 0, y: -4 }}
                     transition={{ duration: 0.2 }}
                     className="text-red-600 dark:text-red-400 text-xs font-medium"
                   >
@@ -172,10 +180,7 @@ export default function HomePage() {
           </form>
 
           <footer className="mt-auto pt-8 border-t border-zinc-200 dark:border-zinc-800 text-xs text-zinc-500 dark:text-zinc-500 flex items-center justify-between">
-            <span className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              Systems online
-            </span>
+            <span>u-shot</span>
             <a
               href="/dashboard"
               className="hover:text-zinc-900 dark:hover:text-white transition-colors"
@@ -187,10 +192,10 @@ export default function HomePage() {
       </main>
 
       {/* RIGHT COLUMN: URL List */}
-      <aside className="w-full md:w-[55%] lg:w-[60%] min-h-[100dvh] bg-white dark:bg-zinc-950">
+      <aside className="w-full min-h-[100dvh] bg-white dark:bg-zinc-950">
         <div className="p-6 md:p-10 lg:p-12 max-w-2xl">
           <div className="flex items-center justify-between mb-6 pb-4 border-b border-zinc-100 dark:border-zinc-800">
-            <h2 className="text-xs font-semibold text-zinc-900 dark:text-white uppercase tracking-wider">
+            <h2 className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
               Recent Links
             </h2>
             <span className="text-xs text-zinc-400 dark:text-zinc-500 font-mono">
@@ -217,7 +222,7 @@ export default function HomePage() {
               {urls.map((u, i) => (
                 <motion.div
                   key={u.id}
-                  initial={reduce ? false : { opacity: 0, y: 12 }}
+                  initial={reduce ? undefined : { opacity: 0, y: 12 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.1 }}
                   transition={{
