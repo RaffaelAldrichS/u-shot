@@ -35,6 +35,10 @@ describe("GET /[slug] Redirect", () => {
   });
 
   afterAll(async () => {
+    // Make sure the background tracking promise from the last test has finished
+    if ((globalThis as any)._lastTrackingPromise) {
+      await (globalThis as any)._lastTrackingPromise;
+    }
     await db.delete(clicks);
     await db.delete(urls);
     await dbClient.close();
@@ -52,7 +56,5 @@ describe("GET /[slug] Redirect", () => {
     expect(res.status).toBe(308);
     expect(res.headers.get("location")).toBe("https://example.com/target");
     expect(duration).toBeLessThan(100);
-
-    await (globalThis as any)._lastTrackingPromise;
   });
 });

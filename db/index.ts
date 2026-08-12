@@ -9,5 +9,9 @@ const client = createClient({
   url: `file:${dbPath}`,
 });
 
+// Enable WAL mode for better concurrency
+client.execute("PRAGMA journal_mode = WAL;");
+client.execute("PRAGMA busy_timeout = 5000;");
+
 export const db = drizzle(client, { schema });
 export { client };
