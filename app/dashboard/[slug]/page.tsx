@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { motion } from "motion/react";
 import { ArrowLeft, Copy, ArrowSquareOut, Check } from "@phosphor-icons/react";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { CustomTooltip } from "@/components/charts/CustomTooltip";
 import {
   LineChart,
   Line,
@@ -53,18 +54,6 @@ function formatDate(ts: number) {
     month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
   });
 }
-
-const CustomTooltip = ({ active, payload, label }: any) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="bg-zinc-900 dark:bg-zinc-950 text-white px-4 py-2.5 text-xs font-mono border border-zinc-200 dark:border-white/10 rounded-xl shadow-lg">
-        <p className="text-zinc-400 mb-1">{label}</p>
-        <p className="font-bold text-sm text-zinc-100">{payload[0].value} clicks</p>
-      </div>
-    );
-  }
-  return null;
-};
 
 const CHART_COLORS = [
   "var(--color-chart-1)",

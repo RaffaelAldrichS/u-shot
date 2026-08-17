@@ -13,8 +13,11 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@gsap/react": "^2.1.2",
     "@libsql/client": "^0.17.4",
     "@maxmind/geoip2-node": "^7.1.0",
+    "@phosphor-icons/react": "^2.1.10",
+    "@upstash/ratelimit": "^2.0.8",
     "drizzle-orm": "^0.45.2",
     "geist": "^1.7.2",
     "lucide-react": "^1.31.0",
@@ -25,6 +28,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "recharts": "^3.10.1",
+    "redis": "^6.2.1",
     "ua-parser-js": "^2.0.10",
     "zod": "^4.4.3"
   },
@@ -37,7 +41,7 @@
     "@types/react-dom": "^19",
     "@types/ua-parser-js": "^0.7.39",
     "@vitejs/plugin-react": "^6.0.5",
-    "drizzle-kit": "^0.31.10",
+    "drizzle-kit": "^0.18.1",
     "jsdom": "^30.0.1",
     "tailwindcss": "^4",
     "typescript": "^5",

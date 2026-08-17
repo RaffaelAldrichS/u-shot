@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { motion } from "motion/react";
 import { ArrowLeft, TrendUp, Link as LinkIcon, ChartBar, ArrowRight, GithubLogo, TwitterLogo } from "@phosphor-icons/react";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { CustomTooltip } from "@/components/charts/CustomTooltip";
 import {
   LineChart,
   Line,
@@ -34,18 +35,6 @@ interface Overview {
     totalClicks: number;
   }[];
 }
-
-const CustomTooltip = ({ active, payload, label }: any) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="bg-zinc-900 dark:bg-zinc-950 text-white px-4 py-2.5 text-xs font-mono border border-zinc-200 dark:border-white/10 rounded-xl shadow-lg">
-        <p className="text-zinc-400 mb-1">{label}</p>
-        <p className="font-bold text-sm text-zinc-100">{payload[0].value} clicks</p>
-      </div>
-    );
-  }
-  return null;
-};
 
 const CHART_COLORS = [
   "var(--color-chart-1)",

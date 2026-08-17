@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig({
-  plugins: [tsconfigPaths(), react()],
+  plugins: [react(), tsconfigPaths()],
   test: {
     environment: "jsdom",
     sequence: {
@@ -14,6 +14,6 @@ export default defineConfig({
       forks: {
         singleFork: true,
       },
-    },
+    }
   },
 });

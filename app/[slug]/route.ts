@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { db } from "@/db";
 import { urls, clicks } from "@/db/schema";
 import { eq, sql } from "drizzle-orm";
-import { lookupGeo } from "@/lib/geo";
-import { parseUserAgent } from "@/lib/device";
+import { lookupGeo } from "@/lib/analytics/geo";
+import { parseUserAgent } from "@/lib/analytics/device";
 
 function getClientIp(req: NextRequest): string {
   const forwarded = req.headers.get("x-forwarded-for");
@@ -43,7 +43,7 @@ export async function GET(
   const now = Math.floor(Date.now() / 1000);
 
   // Geo + device lookup and click recording runs in background (non-blocking)
-  const recordClickPromise = (async () => {
+  after(async () => {
     try {
       const [geo, device] = await Promise.all([
         lookupGeo(ip),
@@ -71,12 +71,7 @@ export async function GET(
     } catch (e) {
       console.error("[tracking error]", e);
     }
-  })();
-
-  // Keep reference if we need to await it in tests to avoid test DB close race
-  if (process.env.NODE_ENV === "test") {
-    (globalThis as any)._lastTrackingPromise = recordClickPromise;
-  }
+  });
 
   return NextResponse.redirect(url.originalUrl, { status: 308 });
 }

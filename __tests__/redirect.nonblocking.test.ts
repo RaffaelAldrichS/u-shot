@@ -4,7 +4,7 @@ import { GET } from "@/app/[slug]/route";
 import { NextRequest } from "next/server";
 import { db, client as dbClient } from "@/db";
 import { urls, clicks } from "@/db/schema";
-import * as geo from "@/lib/geo";
+import * as geo from "../lib/geo";
 
 vi.mock("@/lib/geo", async (importOriginal) => {
   const actual = await importOriginal<typeof geo>();
@@ -13,6 +13,18 @@ vi.mock("@/lib/geo", async (importOriginal) => {
     lookupGeo: vi.fn().mockImplementation(async (ip) => {
       await new Promise((resolve) => setTimeout(resolve, 500));
       return { country: "Slowland", city: "Slowcity", lat: 10, lon: 10 };
+    }),
+  };
+});
+
+// Mock next/server to track the 'after' callback
+const afterCallbacks: Function[] = [];
+vi.mock("next/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next/server")>();
+  return {
+    ...actual,
+    after: vi.fn().mockImplementation((cb) => {
+      afterCallbacks.push(cb);
     }),
   };
 });
@@ -35,10 +47,16 @@ describe("GET /[slug] Redirect", () => {
   });
 
   afterAll(async () => {
-    // Make sure the background tracking promise from the last test has finished
-    if ((globalThis as any)._lastTrackingPromise) {
-      await (globalThis as any)._lastTrackingPromise;
+    // Await all scheduled 'after' callbacks to avoid test DB close race
+    for (const cb of afterCallbacks) {
+      try {
+        await cb();
+      } catch (err) {
+        console.error(err);
+      }
     }
+    afterCallbacks.length = 0;
+
     await db.delete(clicks);
     await db.delete(urls);
     await dbClient.close();

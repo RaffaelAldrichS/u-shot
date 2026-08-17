@@ -9,10 +9,6 @@ export function withAuth(
     const API_KEY = process.env.API_SECRET_KEY;
 
     if (!API_KEY) {
-      // If no API key is set on the server, bypass auth in dev, but block in prod.
-      if (process.env.NODE_ENV === "development") {
-        return handler(req, context);
-      }
       console.error("API_SECRET_KEY is not set.");
       return NextResponse.json({ error: "Configuration error" }, { status: 500 });
     }

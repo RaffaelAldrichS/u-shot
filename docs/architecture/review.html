@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Architecture Review: u-shot</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    @import url('https://rsms.me/inter/inter.css');
+    .card {
+      background-color: white;
+      border-radius: 0.75rem;
+      border: 1px solid #e5e7eb;
+      padding: 2rem;
+      box-shadow: 0 1px 3px 0 rgba(0,0,0,0.05);
+      transition: all 0.2s ease-in-out;
+    }
+    .card:hover {
+      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.07), 0 4px 6px -2px rgba(0,0,0,0.05);
+      transform: translateY(-2px);
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.25em 0.6em;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border-radius: 9999px;
+    }
+    .badge-strong { background-color: #dcfce7; color: #166534; }
+    .badge-worth-exploring { background-color: #ffedd5; color: #9a3412; }
+    .badge-speculative { background-color: #e0e7ff; color: #3730a3; }
+    .diagram-container { 
+      background-color: #f9fafb; 
+      padding: 1.5rem; 
+      border-radius: 0.5rem; 
+      border: 1px dashed #d1d5db;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 250px;
+    }
+    .arrow {
+        font-size: 2rem;
+        color: #9ca3af;
+        padding: 0 1rem;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800 p-8 md:p-12">
+  <div class="max-w-7xl mx-auto">
+    <header class="mb-12 border-b pb-6">
+      <h1 class="text-4xl font-bold tracking-tighter">Architecture Review</h1>
+      <p class="text-lg text-gray-500 mt-2">Project: <span class="font-mono bg-gray-100 px-2 py-1 rounded">u-shot</span></p>
+    </header>
+
+    <div class="space-y-12">
+        <!-- TOP RECOMMENDATION -->
+        <div class="bg-blue-50 border-l-4 border-blue-500 p-6 rounded-r-lg">
+            <h2 class="text-xl font-bold text-blue-900">Top Recommendation</h2>
+            <p class="mt-2 text-blue-800">
+                The highest-leverage improvement is **Refactor Non-Blocking Redirects with `waitUntil`**. It fixes a critical data loss bug in the core feature (click tracking) and improves architectural robustness by adopting a modern, platform-aware pattern for background tasks. This change has a small surface area but a huge impact on data integrity.
+            </p>
+        </div>
+        
+      <!-- Candidate 1 -->
+      <div class="card" id="candidate-1">
+        <h2 class="text-2xl font-bold mb-4">1. Refactor Non-Blocking Redirects with `waitUntil`</h2>
+        <div class="mb-6">
+          <span class="badge badge-strong">Strong</span>
+        </div>
+        <p class="mb-2 font-semibold">Files Involved:</p>
+        <p class="font-mono text-sm bg-gray-100 p-2 rounded mb-6">app/[slug]/route.ts</p>
+
+        <h3 class="font-semibold mb-2">Problem:</h3>
+        <p class="mb-6 text-gray-600">The redirect handler in `app/[slug]/route.ts` uses a fire-and-forget promise (`recordClickPromise`) to handle click tracking. In serverless environments like Vercel, there's no guarantee this background task will complete after the `NextResponse.redirect()` is sent. This can lead to silent, intermittent loss of click data, a critical failure for an analytics app.</p>
+
+        <h3 class="font-semibold mb-2">Solution:</h3>
+        <p class="mb-6 text-gray-600">Refactor the handler to use the `waitUntil` method from Next.js's `NextResponse`. This is the officially supported way to run background tasks post-response, guaranteeing execution. The logic inside `recordClickPromise` remains the same, but its execution is entrusted to the platform.</p>
+
+        <h3 class="font-semibold mb-2">Benefits:</h3>
+        <ul class="list-disc list-inside text-gray-600 mb-6">
+            <li><strong>Data Integrity:</strong> Eliminates the risk of losing click analytics data.</li>
+            <li><strong>Robustness:</strong> Aligns with platform-native architecture for background tasks.</li>
+            <li><strong>Testability:</strong> Removes the need for the `globalThis._lastTrackingPromise` test seam, cleaning up production code.</li>
+        </ul>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+            <div>
+                <h4 class="text-center font-semibold mb-2">Before</h4>
+                <div class="diagram-container">
+                    <pre class="mermaid">
+                    sequenceDiagram
+                        participant C as Client
+                        participant R as Redirect Route
+                        participant D as Database
+                        C->>R: GET /[slug]
+                        R->>D: Find URL (await)
+                        R-->>C: 308 Redirect
+                        R-)D: recordClickPromise() (fire-and-forget)
+                        Note over R,D: Promise may be terminated!
+                    </pre>
+                </div>
+            </div>
+            <div>
+                <h4 class="text-center font-semibold mb-2">After</h4>
+                <div class="diagram-container">
+                    <pre class="mermaid">
+                    sequenceDiagram
+                        participant C as Client
+                        participant R as Redirect Route
+                        participant D as Database
+                        C->>R: GET /[slug]
+                        R->>D: Find URL (await)
+                        Note over R: response.waitUntil(recordClickPromise())
+                        R-->>C: 308 Redirect
+                        Note over R,D: Platform guarantees execution
+                        R->>D: recordClickPromise() runs safely
+                    </pre>
+                </div>
+            </div>
+        </div>
+      </div>
+
+      <!-- Candidate 2 -->
+      <div class="card" id="candidate-2">
+        <h2 class="text-2xl font-bold mb-4">2. Parallelize API Aggregations</h2>
+        <div class="mb-6">
+          <span class="badge badge-strong">Strong</span>
+        </div>
+        <p class="mb-2 font-semibold">Files Involved:</p>
+        <p class="font-mono text-sm bg-gray-100 p-2 rounded mb-6">app/api/stats/[slug]/route.ts, app/api/stats/overview/route.ts</p>
+
+        <h3 class="font-semibold mb-2">Problem:</h3>
+        <p class="mb-6 text-gray-600">The dashboard and stats APIs execute multiple independent database queries sequentially using `await`. For example, `GET /api/stats/overview` awaits queries for total URLs, total clicks, clicks per day, device breakdown, and top links one after another. This creates a request waterfall, making the API unnecessarily slow.</p>
+
+        <h3 class="font-semibold mb-2">Solution:</h3>
+        <p class="mb-6 text-gray-600">Wrap the independent database queries in a single `Promise.all()`. This allows the database to process the queries concurrently (if the underlying driver and DB support it) and the Node.js runtime to handle I/O waits in parallel, significantly reducing API latency.</p>
+
+        <h3 class="font-semibold mb-2">Benefits:</h3>
+        <ul class="list-disc list-inside text-gray-600 mb-6">
+            <li><strong>Performance:</strong> Drastically reduces API response time for dashboard pages.</li>
+            <li><strong>Scalability:</strong> Improves server throughput by releasing the event loop faster.</li>
+            <li><strong>Locality:</strong> Groups related data-fetching logic together, making intent clearer.</li>
+        </ul>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+            <div>
+                <h4 class="text-center font-semibold mb-2">Before</h4>
+                <div class="diagram-container">
+                    <pre class="mermaid">
+                    gantt
+                        title API Latency
+                        dateFormat x
+                        axisFormat %Lms
+                        
+                        section Sequential
+                        Query 1: 0, 100
+                        Query 2: 100, 80
+                        Query 3: 180, 120
+                        Query 4: 300, 50
+                    </pre>
+                </div>
+            </div>
+            <div>
+                <h4 class="text-center font-semibold mb-2">After</h4>
+                <div class="diagram-container">
+                    <pre class="mermaid">
+                    gantt
+                        title API Latency
+                        dateFormat x
+                        axisFormat %Lms
+                        
+                        section Parallel
+                        Query 1: 0, 100
+                        Query 2: 0, 80
+                        Query 3: 0, 120
+                        Query 4: 0, 50
+                    </pre>
+                </div>
+            </div>
+        </div>
+      </div>
+
+      <!-- Candidate 3 -->
+      <div class="card" id="candidate-3">
+        <h2 class="text-2xl font-bold mb-4">3. Centralize and Unify Authentication</h2>
+        <div class="mb-6">
+          <span class="badge badge-worth-exploring">Worth Exploring</span>
+        </div>
+        <p class="mb-2 font-semibold">Files Involved:</p>
+        <p class="font-mono text-sm bg-gray-100 p-2 rounded mb-6">lib/auth.ts, app/api/urls/[id]/route.ts</p>
+
+        <h3 class="font-semibold mb-2">Problem:</h3>
+        <p class="mb-6 text-gray-600">There are two separate, slightly different authentication implementations. `lib/auth.ts` provides a `withAuth` higher-order function, but it's unused. The `DELETE /api/urls/[id]` route implements its own auth logic inline. This leads to code duplication, inconsistency (different response formats), and makes security auditing harder.</p>
+
+        <h3 class="font-semibold mb-2">Solution:</h3>
+        <p class="mb-6 text-gray-600">Create a single, canonical authentication module (e.g., `lib/auth.ts`) that exports a function like `isAuthenticated(req: NextRequest): boolean`. All protected API routes should call this function. This function should also use a timing-safe comparison for the API key to prevent timing attacks. The `withAuth` HOF can be removed or refactored to use this core function.</p>
+
+        <h3 class="font-semibold mb-2">Benefits:</h3>
+        <ul class="list-disc list-inside text-gray-600 mb-6">
+            <li><strong>Security:</strong> Provides a single point for security audits and improvements (e.g., adding timing-safe comparison).</li>
+            <li><strong>Maintainability:</strong> Reduces code duplication and ensures consistent auth logic and responses.</li>
+            <li><strong>Testability:</strong> A single auth function is easier to unit test than multiple inline implementations.</li>
+        </ul>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+            <div>
+                <h4 class="text-center font-semibold mb-2">Before</h4>
+                <div class="diagram-container">
+                    <pre class="mermaid">
+                    graph TD
+                        A[DELETE /api/urls/[id]] --> B{Inline Auth Logic}
+                        C[lib/auth.ts] --> D{withAuth HOF (Unused)}
+                    </pre>
+                </div>
+            </div>
+            <div>
+                <h4 class="text-center font-semibold mb-2">After</h4>
+                <div class="diagram-container">
+                    <pre class="mermaid">
+                    graph TD
+                        A[DELETE /api/urls/[id]] --> C[lib/auth.ts]
+                        E[Future Protected Route] --> C
+                        C --> F{isAuthenticated(req)}
+                    </pre>
+                </div>
+            </div>
+        </div>
+      </div>
+      
+       <!-- Candidate 4 -->
+      <div class="card" id="candidate-4">
+        <h2 class="text-2xl font-bold mb-4">4. Extract UI from Network Logic</h2>
+        <div class="mb-6">
+          <span class="badge badge-worth-exploring">Worth Exploring</span>
+        </div>
+        <p class="mb-2 font-semibold">Files Involved:</p>
+        <p class="font-mono text-sm bg-gray-100 p-2 rounded mb-6">app/page.tsx, app/dashboard/page.tsx, app/dashboard/[slug]/page.tsx</p>
+
+        <h3 class="font-semibold mb-2">Problem:</h3>
+        <p class="mb-6 text-gray-600">The main UI pages (`HomePage`, `DashboardPage`) are monolithic "smart components". They contain JSX for presentation, state management (`useState`), side effects (`useEffect`), and direct `fetch` calls. This tight coupling makes the components difficult to test, reuse, and reason about. For example, `app/page.tsx` is over 300 lines long.</p>
+
+        <h3 class="font-semibold mb-2">Solution:</h3>
+        <p class="mb-6 text-gray-600">Introduce a proper module for data fetching logic (e.g., using a library like SWR/TanStack Query, or just custom hooks). Separate components into "container" (data-fetching) and "presentational" (dumb UI) components. For example, the URL list in `HomePage` could become a `<UrlList urls={displayedUrls} />` component that just receives data as props.</p>
+
+        <h3 class="font-semibold mb-2">Benefits:</h3>
+        <ul class="list-disc list-inside text-gray-600 mb-6">
+            <li><strong>Testability:</strong> Presentational components can be easily tested with Storybook or `jsdom` without network mocks.</li>
+            <li><strong>Reusability:</strong> Dumb components can be reused across the application.</li>
+            <li><strong>Separation of Concerns:</strong> Decouples UI from data fetching, making both easier to manage.</li>
+        </ul>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+            <div>
+                <h4 class="text-center font-semibold mb-2">Before</h4>
+                <div class="diagram-container">
+                     <pre class="mermaid">
+                        graph TD
+                            subgraph "HomePage Component"
+                                A[JSX Layout]
+                                B[State (useState)]
+                                C[Network (useEffect/fetch)]
+                            end
+                            A -- reads from --> B
+                            C -- writes to --> B
+                    </pre>
+                </div>
+            </div>
+            <div>
+                <h4 class="text-center font-semibold mb-2">After</h4>
+                <div class="diagram-container">
+                    <pre class="mermaid">
+                        graph TD
+                            A[HomePage Container] -- fetches data --> B(useUrls Hook)
+                            A -- passes props --> C(UrlList Presenter)
+                            B -- returns data --> A
+                    </pre>
+                </div>
+            </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+  <script>
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+</body>
+</html>
