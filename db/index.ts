@@ -3,15 +3,21 @@ import { createClient } from "@libsql/client";
 import * as schema from "./schema";
 import path from "path";
 
-const dbPath = path.resolve(process.cwd(), "sqlite/urls.db");
+const isLocal = !process.env.TURSO_DATABASE_URL;
 
-const client = createClient({
-  url: `file:${dbPath}`,
-});
+const client = isLocal
+  ? createClient({
+      url: `file:${path.resolve(process.cwd(), "sqlite/urls.db")}`,
+    })
+  : createClient({
+      url: process.env.TURSO_DATABASE_URL!,
+      authToken: process.env.TURSO_AUTH_TOKEN,
+    });
 
-// Enable WAL mode for better concurrency
-client.execute("PRAGMA journal_mode = WAL;");
-client.execute("PRAGMA busy_timeout = 5000;");
+if (isLocal) {
+  client.execute("PRAGMA journal_mode = WAL;");
+  client.execute("PRAGMA busy_timeout = 5000;");
+}
 
 export const db = drizzle(client, { schema });
 export { client };
