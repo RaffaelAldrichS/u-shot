@@ -4,9 +4,9 @@ import { GET } from "@/app/[slug]/route";
 import { NextRequest } from "next/server";
 import { db, client as dbClient } from "@/db";
 import { urls, clicks } from "@/db/schema";
-import * as geo from "../lib/geo";
+import * as geo from "@/lib/analytics/geo";
 
-vi.mock("@/lib/geo", async (importOriginal) => {
+vi.mock("@/lib/analytics/geo", async (importOriginal) => {
   const actual = await importOriginal<typeof geo>();
   return {
     ...actual,

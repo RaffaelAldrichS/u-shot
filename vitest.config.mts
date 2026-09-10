@@ -6,14 +6,6 @@ export default defineConfig({
   plugins: [react(), tsconfigPaths()],
   test: {
     environment: "jsdom",
-    sequence: {
-      concurrent: false,
-    },
-    pool: 'forks',
-    poolOptions: {
-      forks: {
-        singleFork: true,
-      },
-    }
+    fileParallelism: false,
   },
 });
