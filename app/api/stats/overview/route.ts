@@ -1,11 +1,14 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { urls, clicks } from "@/db/schema";
 import { desc, sql, count } from "drizzle-orm";
 import { fillDaysMap } from "@/lib/utils/stats-utils";
+import { rateLimit } from "@/lib/security/ratelimit";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    const limited = await rateLimit(req);
+    if (limited) return limited;
     const sevenDaysAgo = Math.floor(Date.now() / 1000) - 7 * 86400;
 
     // Run aggregations in parallel

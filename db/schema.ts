@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { integer, real, sqliteTable, text, index } from "drizzle-orm/sqlite-core";
 
 export const urls = sqliteTable("urls", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -29,7 +29,11 @@ export const clicks = sqliteTable("clicks", {
   createdAt: integer("createdAt")
     .notNull()
     .default(sql`(unixepoch())`),
-});
+}, (table) => [
+  index("clicks_url_id_idx").on(table.urlId),
+  index("clicks_created_at_idx").on(table.createdAt),
+  index("clicks_url_id_created_at_idx").on(table.urlId, table.createdAt),
+]);
 
 export type Url = typeof urls.$inferSelect;
 export type Click = typeof clicks.$inferSelect;

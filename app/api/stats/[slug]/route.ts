@@ -3,12 +3,15 @@ import { db } from "@/db";
 import { urls, clicks } from "@/db/schema";
 import { eq, desc, count, sql } from "drizzle-orm";
 import { fillDaysMap } from "@/lib/utils/stats-utils";
+import { rateLimit } from "@/lib/security/ratelimit";
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
+    const limited = await rateLimit(req);
+    if (limited) return limited;
     const { slug } = await params;
 
     const [url] = await db
