@@ -15,8 +15,12 @@ const client = isLocal
     });
 
 if (isLocal) {
-  client.execute("PRAGMA journal_mode = WAL;");
-  client.execute("PRAGMA busy_timeout = 5000;");
+  try {
+    client.execute("PRAGMA journal_mode = WAL;");
+    client.execute("PRAGMA busy_timeout = 5000;");
+  } catch (e) {
+    // Ignore concurrency race conditions when multiple worker threads initialize PRAGMA
+  }
 }
 
 export const db = drizzle(client, { schema });

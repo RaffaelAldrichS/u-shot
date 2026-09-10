@@ -3,8 +3,7 @@ import type { Config } from "drizzle-kit";
 export default {
   schema: "./db/schema.ts",
   out: "./drizzle",
-  driver: "libsql",
   dbCredentials: {
     url: "file:sqlite/urls.db",
   },
-} satisfies Config;
+} as Config & Record<string, any>;
