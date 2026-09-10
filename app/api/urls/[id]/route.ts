@@ -2,20 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { urls, clicks } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { checkAuth } from "@/lib/security/auth";
 
 export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    // Check Authorization if API_SECRET_KEY is set
-    const expectedKey = process.env.API_SECRET_KEY;
-    if (expectedKey) {
-      const authHeader = req.headers.get("authorization");
-      if (!authHeader || authHeader !== `Bearer ${expectedKey}`) {
-        return new NextResponse("Unauthorized", { status: 401 });
-      }
-    }
+    const authError = checkAuth(req);
+    if (authError) return authError;
 
     const resolvedParams = await params;
     const urlId = parseInt(resolvedParams.id, 10);
